@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriCode - Farmer's Calendar Showcase</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #faf8f0; color: #2e2e2e; line-height: 1.6; }
+
+    .hero {
+      background: linear-gradient(135deg, #2d5016, #4a7c23);
+      color: white; text-align: center; padding: 60px 40px;
+    }
+    .hero h1 { font-size: 48px; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+    .hero .team { font-size: 16px; opacity: 0.8; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 16px; }
+    .hero .oneliner { font-size: 20px; max-width: 700px; margin: 0 auto; opacity: 0.95; }
+
+    .problem {
+      max-width: 900px; margin: 40px auto; padding: 0 40px;
+      display: flex; gap: 32px; align-items: flex-start;
+    }
+    .problem-box {
+      background: white; border-radius: 12px; padding: 24px 28px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08); flex: 1;
+      border-top: 4px solid #e53935;
+    }
+    .solution-box {
+      background: white; border-radius: 12px; padding: 24px 28px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08); flex: 1;
+      border-top: 4px solid #43a047;
+    }
+    .problem-box h3, .solution-box h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .problem-box h3 { color: #c62828; }
+    .solution-box h3 { color: #2e7d32; }
+    .problem-box p, .solution-box p { font-size: 14px; color: #5a5a5a; }
+
+    .features {
+      max-width: 900px; margin: 40px auto; padding: 0 40px;
+    }
+    .features h2 { font-size: 24px; font-weight: 700; color: #2d5016; margin-bottom: 20px; text-align: center; }
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+    .feature-card {
+      background: white; border-radius: 12px; padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      border-left: 4px solid #7cb342;
+    }
+    .feature-card .icon { font-size: 24px; margin-bottom: 8px; }
+    .feature-card h4 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .feature-card p { font-size: 12px; color: #5a5a5a; }
+
+    .screenshots {
+      max-width: 900px; margin: 40px auto; padding: 0 40px;
+    }
+    .screenshots h2 { font-size: 24px; font-weight: 700; color: #2d5016; margin-bottom: 20px; text-align: center; }
+
+    .demo-frame {
+      background: white; border-radius: 12px; overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.12); margin-bottom: 32px;
+    }
+    .demo-titlebar {
+      background: #f0f0f0; padding: 10px 16px; display: flex; align-items: center; gap: 8px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .demo-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .demo-dot.red { background: #e53935; }
+    .demo-dot.yellow { background: #f9a825; }
+    .demo-dot.green { background: #43a047; }
+    .demo-titlebar span { margin-left: 12px; font-size: 12px; color: #888; }
+
+    .demo-content { padding: 24px; }
+
+    /* Mini app mockups */
+    .mock-header { background: linear-gradient(135deg, #2d5016, #4a7c23); color: white; padding: 12px 20px; border-radius: 8px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .mock-header h3 { font-size: 16px; }
+    .mock-header .date { font-size: 12px; opacity: 0.8; }
+
+    .mock-layout { display: flex; gap: 16px; }
+    .mock-sidebar { width: 120px; background: #f9f9f9; border-radius: 8px; padding: 10px; }
+    .mock-sidebar .ms-item { padding: 6px 8px; font-size: 11px; border-radius: 6px; margin-bottom: 4px; cursor: default; }
+    .mock-sidebar .ms-item.active { background: #e8f5e9; color: #2d5016; font-weight: 600; }
+    .mock-sidebar .ms-divider { height: 1px; background: #e0e0e0; margin: 6px 0; }
+    .mock-sidebar .ms-special { color: #6a1b9a; font-size: 11px; padding: 6px 8px; }
+
+    .mock-main { flex: 1; }
+    .mock-card { background: #f9f9f9; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; border-left: 3px solid #7cb342; }
+    .mock-card.high { border-left-color: #e53935; }
+    .mock-card.med { border-left-color: #f9a825; }
+    .mock-card h5 { font-size: 12px; font-weight: 600; }
+    .mock-card p { font-size: 10px; color: #888; margin-top: 2px; }
+    .mock-card .badge { display: inline-block; font-size: 9px; padding: 1px 6px; border-radius: 8px; margin-top: 4px; }
+    .badge.done { background: #e8f5e9; color: #2e7d32; }
+    .badge.high { background: #ffebee; color: #c62828; }
+
+    .mock-tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+    .mock-tabs span { padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 500; background: #f0f0f0; }
+    .mock-tabs span.active { background: #4a7c23; color: white; }
+
+    /* Reg mockup */
+    .mock-reg { background: #f9f9f9; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 3px solid #43a047; }
+    .mock-reg.closed { border-left-color: #e53935; }
+    .mock-reg h5 { font-size: 11px; font-weight: 600; }
+    .mock-reg p { font-size: 9px; color: #888; }
+    .mock-reg .status { font-size: 9px; font-weight: 600; padding: 2px 8px; border-radius: 10px; }
+    .status.open { background: #e8f5e9; color: #2e7d32; }
+    .status.closed { background: #ffebee; color: #c62828; }
+
+    /* Alert mockup */
+    .mock-alert { background: #f9f9f9; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; border-left: 3px solid #e65100; }
+    .mock-alert .a-icon { font-size: 18px; }
+    .mock-alert .a-info { flex: 1; }
+    .mock-alert .a-info h5 { font-size: 11px; font-weight: 600; }
+    .mock-alert .a-info p { font-size: 9px; color: #888; }
+    .mock-alert .a-price { font-size: 13px; font-weight: 700; }
+    .mock-alert .a-trend { font-size: 9px; padding: 2px 6px; border-radius: 6px; }
+    .a-trend.up { background: #ffebee; color: #c62828; }
+    .a-trend.down { background: #e8f5e9; color: #2e7d32; }
+
+    .tech-stack {
+      max-width: 900px; margin: 40px auto; padding: 0 40px 60px; text-align: center;
+    }
+    .tech-stack h2 { font-size: 24px; font-weight: 700; color: #2d5016; margin-bottom: 16px; }
+    .tech-pills { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .pill { background: white; border: 1px solid #e0e0e0; border-radius: 20px; padding: 6px 16px; font-size: 13px; font-weight: 500; }
+
+    .footer { text-align: center; padding: 30px; background: #2d5016; color: white; font-size: 13px; opacity: 0.9; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <div class="team">Team AgriCode</div>
+    <h1>Farmer's Calendar</h1>
+    <p class="oneliner">A desktop app giving farmers month-by-month guidance, regulatory compliance tracking, event management, and market price alerts in one place.</p>
+  </div>
+
+  <div class="problem">
+    <div class="problem-box">
+      <h3>The Problem</h3>
+      <p>Farmers juggle seasonal fieldwork, livestock management, government regulations (slurry windows, hedge cutting seasons), compliance deadlines (livestock ID, tax returns, scheme applications), and volatile market prices &mdash; all tracked across scattered paper diaries, spreadsheets, and memory. Missing a regulatory window or documentation deadline means fines; missing a market signal means lost income.</p>
+    </div>
+    <div class="solution-box">
+      <h3>Our Solution</h3>
+      <p>A single, offline-capable desktop application that combines seasonal farming guidance with regulation status indicators, a personal event diary, government documentation tracker with deadline countdowns, market price alerts, and a work log to tick off completed tasks &mdash; all persisted locally with zero dependencies on internet connectivity.</p>
+    </div>
+  </div>
+
+  <div class="features">
+    <h2>Key Features</h2>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="icon">&#128197;</div>
+        <h4>12-Month Seasonal Guide</h4>
+        <p>Detailed monthly tasks for crops, livestock, and land management with priority levels. Tick off tasks as you complete them.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">&#9878;&#65039;</div>
+        <h4>Regulation Windows</h4>
+        <p>Live OPEN/CLOSED status for slurry spreading (NVZ), hedge cutting, moorland burning, buffer zones, and more.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">&#128203;</div>
+        <h4>Documentation Tracker</h4>
+        <p>Deadline countdowns for BPS, cattle tracing, sheep inventory, self-assessment, VAT, SFI, Red Tractor audits, and EID tagging.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">&#128276;</div>
+        <h4>Price Alerts</h4>
+        <p>Market snapshot for cattle, lamb, wheat, diesel, and fertiliser prices with configurable threshold alerts and trend indicators.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">&#128221;</div>
+        <h4>Work Log</h4>
+        <p>Record completed work on specific dates. Seasonal reminders auto-log when ticked. Add manual entries for any farm activity.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">&#128197;</div>
+        <h4>Personal Events</h4>
+        <p>Schedule animal testing, livestock sales, contractor visits, vet appointments. Edit, delete, and view by month.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="screenshots">
+    <h2>Application Screenshots</h2>
+
+    <!-- Screenshot 1: Monthly tasks view -->
+    <div class="demo-frame">
+      <div class="demo-titlebar">
+        <div class="demo-dot red"></div>
+        <div class="demo-dot yellow"></div>
+        <div class="demo-dot green"></div>
+        <span>Farmer's Calendar &mdash; Monthly Tasks View</span>
+      </div>
+      <div class="demo-content">
+        <div class="mock-header">
+          <h3>Farmer's Calendar</h3>
+          <div class="date">15 July 2026 &middot; Summer</div>
+        </div>
+        <div class="mock-layout">
+          <div class="mock-sidebar">
+            <div class="ms-item">December</div>
+            <div class="ms-item">January</div>
+            <div class="ms-item">February</div>
+            <div class="ms-item">March</div>
+            <div class="ms-item">April</div>
+            <div class="ms-item">May</div>
+            <div class="ms-item">June</div>
+            <div class="ms-item active">July</div>
+            <div class="ms-divider"></div>
+            <div class="ms-special">&#9878;&#65039; Regulations</div>
+            <div class="ms-special">&#128197; My Events</div>
+            <div class="ms-special">&#128203; Documentation</div>
+            <div class="ms-special">&#128276; Price Alerts</div>
+            <div class="ms-special">&#128221; Work Log</div>
+          </div>
+          <div class="mock-main">
+            <div class="mock-tabs">
+              <span class="active">Seasonal Tasks</span>
+              <span>Regulations</span>
+              <span>My Events (2)</span>
+            </div>
+            <div class="mock-card high">
+              <h5>Harvest winter barley</h5>
+              <p>Usually first cereal to ripen. Harvest at &lt;15% moisture.</p>
+              <span class="badge high">high priority</span>
+            </div>
+            <div class="mock-card high">
+              <h5>Blight watch on potatoes</h5>
+              <p>Monitor Smith Periods. Apply preventative fungicide.</p>
+              <span class="badge high">high priority</span>
+            </div>
+            <div class="mock-card med">
+              <h5>Finish lambs for market &#10003;</h5>
+              <p>Assess lambs regularly. Draw finished stock for sale.</p>
+              <span class="badge done">completed 12 Jul</span>
+            </div>
+            <div class="mock-card">
+              <h5>Service combine harvester &#10003;</h5>
+              <p>Full service, grease, replace worn parts.</p>
+              <span class="badge done">completed 8 Jul</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screenshot 2: Regulations view -->
+    <div class="demo-frame">
+      <div class="demo-titlebar">
+        <div class="demo-dot red"></div>
+        <div class="demo-dot yellow"></div>
+        <div class="demo-dot green"></div>
+        <span>Farmer's Calendar &mdash; Regulations View</span>
+      </div>
+      <div class="demo-content">
+        <div class="mock-header">
+          <h3>Farmer's Calendar</h3>
+          <div class="date">Government Regulations &amp; Seasonal Windows</div>
+        </div>
+        <div class="mock-reg">
+          <div><h5>Slurry Spreading (NVZ - Grassland)</h5><p>Closed: 15 Oct - 31 Jan</p></div>
+          <span class="status open">CURRENTLY OPEN</span>
+        </div>
+        <div class="mock-reg">
+          <div><h5>Slurry Spreading (NVZ - Arable)</h5><p>Closed: 1 Oct - 31 Jan</p></div>
+          <span class="status open">CURRENTLY OPEN</span>
+        </div>
+        <div class="mock-reg closed">
+          <div><h5>Hedge Cutting</h5><p>Closed: 1 Mar - 31 Aug (bird nesting season)</p></div>
+          <span class="status closed">CURRENTLY CLOSED</span>
+        </div>
+        <div class="mock-reg closed">
+          <div><h5>Hedge Laying &amp; Coppicing</h5><p>Best practice: Oct - Feb</p></div>
+          <span class="status closed">CURRENTLY CLOSED</span>
+        </div>
+        <div class="mock-reg closed">
+          <div><h5>Stubble Burning</h5><p>Banned since 1993. Exemptions require APHA licence.</p></div>
+          <span class="status closed">BANNED</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screenshot 3: Price Alerts view -->
+    <div class="demo-frame">
+      <div class="demo-titlebar">
+        <div class="demo-dot red"></div>
+        <div class="demo-dot yellow"></div>
+        <div class="demo-dot green"></div>
+        <span>Farmer's Calendar &mdash; Price Alerts &amp; Market Watch</span>
+      </div>
+      <div class="demo-content">
+        <div class="mock-header">
+          <h3>Farmer's Calendar</h3>
+          <div class="date">Price Alerts &amp; Market Watch</div>
+        </div>
+        <div class="mock-alert">
+          <div class="a-icon">&#128004;</div>
+          <div class="a-info"><h5>Finished Cattle</h5><p>Prime cattle trade firming. R4L steers averaging 218p/kg.</p></div>
+          <div style="text-align:right;"><div class="a-price">218p/kg</div><span class="a-trend up">&#9650; +8p</span></div>
+        </div>
+        <div class="mock-alert">
+          <div class="a-icon">&#128017;</div>
+          <div class="a-info"><h5>Lamb (SQQ)</h5><p>New season lamb prices remain strong. Export demand firm.</p></div>
+          <div style="text-align:right;"><div class="a-price">274p/kg</div><span class="a-trend up">&#9650; +12p</span></div>
+        </div>
+        <div class="mock-alert">
+          <div class="a-icon">&#127806;</div>
+          <div class="a-info"><h5>Feed Wheat (Nov)</h5><p>Harvest pressure easing prices.</p></div>
+          <div style="text-align:right;"><div class="a-price">192 GBP/t</div><span class="a-trend down">&#9660; -5 GBP</span></div>
+        </div>
+        <div class="mock-alert">
+          <div class="a-icon">&#9981;&#65039;</div>
+          <div class="a-info"><h5>Red Diesel (Farm)</h5><p>Rebated diesel holding steady.</p></div>
+          <div style="text-align:right;"><div class="a-price">78.4p/L</div><span class="a-trend" style="background:#f5f5f5;color:#616161;">&#9644; Stable</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tech-stack">
+    <h2>Built With</h2>
+    <div class="tech-pills">
+      <span class="pill">HTML5</span>
+      <span class="pill">CSS3</span>
+      <span class="pill">Vanilla JavaScript</span>
+      <span class="pill">localStorage</span>
+      <span class="pill">Electron-ready</span>
+      <span class="pill">Zero Dependencies</span>
+      <span class="pill">Offline-first</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    Team AgriCode &middot; Farmer's Calendar &middot; Built with Claude Code
+  </div>
+</body>
+</html>

@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#2d5016">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Farmer's Calendar</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --green-dark: #2d5016;
+      --green-mid: #4a7c23;
+      --green-light: #7cb342;
+      --brown: #5d4037;
+      --brown-light: #8d6e63;
+      --cream: #faf8f0;
+      --gold: #f9a825;
+      --sky: #4fc3f7;
+      --soil: #3e2723;
+      --text: #2e2e2e;
+      --text-light: #5a5a5a;
+      --card-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      --radius: 12px;
+      --red: #c62828;
+      --red-light: #ffebee;
+      --purple: #6a1b9a;
+      --purple-light: #f3e5f5;
+      --orange: #e65100;
+      --orange-light: #fff3e0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--green-dark), var(--green-mid));
+      color: white;
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+    }
+
+    header h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+    header .subtitle { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+    .current-date { text-align: right; font-size: 14px; opacity: 0.9; }
+    .current-date .day { font-size: 20px; font-weight: 700; }
+
+    .layout { display: flex; height: calc(100vh - 80px); }
+
+    /* Sidebar */
+    .sidebar {
+      width: 190px;
+      background: white;
+      border-right: 1px solid #e0e0e0;
+      padding: 12px 0;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .sidebar button {
+      display: block; width: 100%; padding: 10px 20px;
+      border: none; background: none; text-align: left;
+      font-size: 14px; cursor: pointer; color: var(--text);
+      transition: all 0.15s; border-left: 3px solid transparent;
+    }
+    .sidebar button:hover { background: #f0f7e6; color: var(--green-mid); }
+    .sidebar button.active { background: #e8f5e9; color: var(--green-dark); font-weight: 600; border-left-color: var(--green-mid); }
+    .sidebar .season-label { padding: 6px 20px 2px; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-light); font-weight: 600; margin-top: 6px; }
+    .sidebar .nav-divider { height: 1px; background: #e0e0e0; margin: 10px 16px; }
+    .sidebar button.special { color: var(--purple); font-weight: 500; }
+    .sidebar button.special.active { background: var(--purple-light); border-left-color: var(--purple); }
+    .sidebar button.alert-btn { color: var(--orange); font-weight: 500; }
+    .sidebar button.alert-btn.active { background: var(--orange-light); border-left-color: var(--orange); }
+
+    /* Main content */
+    .main { flex: 1; overflow-y: auto; padding: 28px 36px; }
+
+    .month-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+    .month-header .icon { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+    .month-header h2 { font-size: 30px; font-weight: 700; color: var(--green-dark); }
+    .month-header .season-tag { font-size: 12px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+
+    .spring .icon { background: #e8f5e9; } .spring .season-tag { background: #c8e6c9; color: #2e7d32; }
+    .summer .icon { background: #fff8e1; } .summer .season-tag { background: #fff9c4; color: #f57f17; }
+    .autumn .icon { background: #fff3e0; } .autumn .season-tag { background: #ffe0b2; color: #e65100; }
+    .winter .icon { background: #e3f2fd; } .winter .season-tag { background: #bbdefb; color: #1565c0; }
+
+    .category { margin-bottom: 24px; }
+    .category-title { font-size: 17px; font-weight: 600; color: var(--brown); margin-bottom: 10px; padding-bottom: 5px; border-bottom: 2px solid #e8e0d8; display: flex; align-items: center; gap: 8px; }
+    .category-title .cat-icon { font-size: 18px; }
+
+    .tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+
+    .task-card {
+      background: white; border-radius: var(--radius); padding: 14px 18px;
+      box-shadow: var(--card-shadow); border-left: 4px solid var(--green-light);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .task-card:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+    .task-card.priority-high { border-left-color: #e53935; }
+    .task-card.priority-medium { border-left-color: var(--gold); }
+    .task-card.priority-low { border-left-color: var(--sky); }
+    .task-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+    .task-card p { font-size: 12px; color: var(--text-light); line-height: 1.4; }
+    .task-card .priority-badge { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 10px; margin-top: 6px; font-weight: 500; }
+    .priority-badge.high { background: #ffebee; color: #c62828; }
+    .priority-badge.medium { background: #fff8e1; color: #f57f17; }
+    .priority-badge.low { background: #e1f5fe; color: #0277bd; }
+
+    .overview-text { background: white; border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px; box-shadow: var(--card-shadow); font-size: 14px; color: var(--text-light); border-left: 4px solid var(--green-mid); }
+
+    /* Regulations panel */
+    .reg-section { margin-bottom: 28px; }
+    .reg-section h3 { font-size: 18px; color: var(--green-dark); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+    .reg-card {
+      background: white; border-radius: var(--radius); padding: 16px 20px;
+      box-shadow: var(--card-shadow); margin-bottom: 12px;
+      border-left: 4px solid #9e9e9e;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .reg-card.open { border-left-color: #43a047; }
+    .reg-card.closed { border-left-color: #e53935; }
+    .reg-card.warning { border-left-color: #ff9800; }
+
+    .reg-card .reg-info h4 { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+    .reg-card .reg-info p { font-size: 12px; color: var(--text-light); }
+    .reg-card .reg-status { font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px; white-space: nowrap; }
+    .reg-status.open { background: #e8f5e9; color: #2e7d32; }
+    .reg-status.closed { background: #ffebee; color: #c62828; }
+    .reg-status.warning { background: #fff3e0; color: #e65100; }
+
+    /* Events panel */
+    .events-panel h3 { font-size: 18px; color: var(--green-dark); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+    .event-form {
+      background: white; border-radius: var(--radius); padding: 20px;
+      box-shadow: var(--card-shadow); margin-bottom: 20px;
+    }
+    .event-form h4 { font-size: 15px; font-weight: 600; margin-bottom: 12px; color: var(--brown); }
+    .form-row { display: flex; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+    .form-row input, .form-row select, .form-row textarea {
+      padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px;
+      font-size: 13px; font-family: inherit; outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-row input:focus, .form-row select:focus, .form-row textarea:focus { border-color: var(--green-mid); }
+    .form-row input[type="text"] { flex: 1; min-width: 180px; }
+    .form-row input[type="date"] { width: 150px; }
+    .form-row input[type="time"] { width: 120px; }
+    .form-row select { min-width: 160px; }
+    .form-row textarea { width: 100%; min-height: 60px; resize: vertical; }
+
+    .btn {
+      padding: 8px 18px; border: none; border-radius: 8px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--green-mid); color: white; }
+    .btn-primary:hover { background: var(--green-dark); }
+    .btn-danger { background: #e53935; color: white; }
+    .btn-danger:hover { background: #b71c1c; }
+    .btn-ghost { background: none; color: var(--text-light); border: 1px solid #ddd; }
+    .btn-ghost:hover { background: #f5f5f5; }
+
+    .event-list { list-style: none; }
+    .event-item {
+      background: white; border-radius: var(--radius); padding: 14px 18px;
+      box-shadow: var(--card-shadow); margin-bottom: 10px;
+      border-left: 4px solid var(--purple);
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .event-item .event-details h4 { font-size: 14px; font-weight: 600; }
+    .event-item .event-details p { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+    .event-item .event-meta { font-size: 11px; color: var(--text-light); margin-top: 4px; }
+    .event-item .event-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .event-item .event-actions button { padding: 4px 10px; font-size: 11px; border-radius: 6px; border: none; cursor: pointer; }
+    .event-item .event-actions .edit-btn { background: #e3f2fd; color: #1565c0; }
+    .event-item .event-actions .del-btn { background: #ffebee; color: #c62828; }
+
+    .event-item.type-testing { border-left-color: #1565c0; }
+    .event-item.type-sale { border-left-color: #2e7d32; }
+    .event-item.type-contractor { border-left-color: #f57f17; }
+    .event-item.type-documentation { border-left-color: #6a1b9a; }
+    .event-item.type-other { border-left-color: #546e7a; }
+
+    .type-badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500; margin-left: 8px; }
+    .type-badge.testing { background: #e3f2fd; color: #1565c0; }
+    .type-badge.sale { background: #e8f5e9; color: #2e7d32; }
+    .type-badge.contractor { background: #fff8e1; color: #f57f17; }
+    .type-badge.documentation { background: #f3e5f5; color: #6a1b9a; }
+    .type-badge.other { background: #eceff1; color: #546e7a; }
+
+    /* Documentation panel */
+    .doc-section { margin-bottom: 28px; }
+    .doc-card {
+      background: white; border-radius: var(--radius); padding: 16px 20px;
+      box-shadow: var(--card-shadow); margin-bottom: 12px;
+      border-left: 4px solid var(--purple);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .doc-card .doc-info h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .doc-card .doc-info p { font-size: 12px; color: var(--text-light); }
+    .doc-card .doc-deadline { text-align: right; }
+    .doc-card .doc-deadline .date { font-size: 13px; font-weight: 600; }
+    .doc-card .doc-deadline .days-left { font-size: 11px; margin-top: 2px; }
+    .days-left.urgent { color: #c62828; font-weight: 600; }
+    .days-left.soon { color: #e65100; }
+    .days-left.ok { color: #2e7d32; }
+
+    .doc-card.overdue { border-left-color: #e53935; background: #fff8f8; }
+    .doc-card .doc-check { margin-left: 12px; }
+    .doc-card .doc-check input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+
+    /* Alerts panel */
+    .alerts-section h3 { font-size: 18px; color: var(--orange); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+    .alert-card {
+      background: white; border-radius: var(--radius); padding: 16px 20px;
+      box-shadow: var(--card-shadow); margin-bottom: 12px;
+      border-left: 4px solid var(--orange);
+      display: flex; align-items: center; gap: 14px;
+    }
+    .alert-card .alert-icon { font-size: 24px; flex-shrink: 0; }
+    .alert-card .alert-content h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .alert-card .alert-content p { font-size: 12px; color: var(--text-light); }
+    .alert-card .alert-trend { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 8px; white-space: nowrap; }
+    .alert-trend.up { background: #ffebee; color: #c62828; }
+    .alert-trend.down { background: #e8f5e9; color: #2e7d32; }
+    .alert-trend.stable { background: #f5f5f5; color: #616161; }
+
+    .alert-settings {
+      background: white; border-radius: var(--radius); padding: 20px;
+      box-shadow: var(--card-shadow); margin-top: 20px;
+    }
+    .alert-settings h4 { font-size: 15px; font-weight: 600; margin-bottom: 12px; color: var(--brown); }
+    .alert-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+    .alert-row label { flex: 1; font-size: 13px; }
+    .alert-row input[type="number"] { width: 80px; padding: 6px 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+    .alert-row .alert-toggle { width: 40px; height: 22px; border-radius: 11px; background: #ccc; position: relative; cursor: pointer; transition: background 0.2s; border: none; }
+    .alert-row .alert-toggle.on { background: var(--green-mid); }
+    .alert-row .alert-toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: white; transition: transform 0.2s; }
+    .alert-row .alert-toggle.on::after { transform: translateX(18px); }
+
+    .no-events { text-align: center; padding: 40px 20px; color: var(--text-light); font-size: 14px; }
+
+    /* Tab bar for month sub-sections */
+    .tab-bar { display: flex; gap: 4px; margin-bottom: 20px; background: white; border-radius: var(--radius); padding: 4px; box-shadow: var(--card-shadow); }
+    .tab-bar button { padding: 8px 16px; border: none; background: none; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 500; color: var(--text-light); transition: all 0.15s; }
+    .tab-bar button.active { background: var(--green-mid); color: white; }
+    .tab-bar button:hover:not(.active) { background: #f0f7e6; }
+
+    /* Work Log */
+    .worklog-section h3 { font-size: 18px; color: var(--green-dark); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .worklog-item {
+      background: white; border-radius: var(--radius); padding: 14px 18px;
+      box-shadow: var(--card-shadow); margin-bottom: 10px;
+      border-left: 4px solid var(--green-light);
+      display: flex; align-items: flex-start; gap: 12px;
+    }
+    .worklog-item.completed { border-left-color: #43a047; opacity: 0.75; }
+    .worklog-item.completed .wl-title { text-decoration: line-through; color: var(--text-light); }
+    .worklog-item .wl-check { margin-top: 2px; flex-shrink: 0; }
+    .worklog-item .wl-check input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--green-mid); }
+    .worklog-item .wl-content { flex: 1; }
+    .worklog-item .wl-title { font-size: 14px; font-weight: 600; }
+    .worklog-item .wl-meta { font-size: 11px; color: var(--text-light); margin-top: 3px; }
+    .worklog-item .wl-notes { font-size: 12px; color: var(--text-light); margin-top: 4px; }
+    .worklog-item .wl-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .worklog-item .wl-actions button { padding: 4px 10px; font-size: 11px; border-radius: 6px; border: none; cursor: pointer; }
+    .worklog-item .wl-actions .del-btn { background: #ffebee; color: #c62828; }
+
+    .worklog-stats { display: flex; gap: 16px; margin-bottom: 20px; }
+    .wl-stat { background: white; border-radius: var(--radius); padding: 14px 20px; box-shadow: var(--card-shadow); text-align: center; flex: 1; }
+    .wl-stat .wl-stat-num { font-size: 28px; font-weight: 700; color: var(--green-dark); }
+    .wl-stat .wl-stat-label { font-size: 11px; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .task-card .tick-done { position: absolute; top: 8px; right: 8px; font-size: 16px; }
+    .task-card { position: relative; }
+    .task-card.task-completed { opacity: 0.6; }
+    .task-card.task-completed h4 { text-decoration: line-through; }
+    .task-card .complete-btn { position: absolute; top: 8px; right: 8px; background: none; border: 1px solid #ddd; border-radius: 4px; width: 22px; height: 22px; cursor: pointer; font-size: 14px; line-height: 20px; text-align: center; transition: all 0.15s; }
+    .task-card .complete-btn:hover { border-color: var(--green-mid); background: #e8f5e9; }
+    .task-card .complete-btn.done { background: var(--green-mid); color: white; border-color: var(--green-mid); }
+
+    /* Mobile bottom nav */
+    .mobile-nav {
+      display: none;
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: white; border-top: 1px solid #e0e0e0;
+      padding: 6px 0 env(safe-area-inset-bottom, 6px);
+      z-index: 1000;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
+    }
+    .mobile-nav .nav-items { display: flex; justify-content: space-around; }
+    .mobile-nav button {
+      border: none; background: none; padding: 6px 8px;
+      font-size: 10px; color: var(--text-light); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: color 0.15s;
+    }
+    .mobile-nav button .nav-icon { font-size: 20px; }
+    .mobile-nav button.active { color: var(--green-dark); font-weight: 600; }
+
+    /* Mobile month picker */
+    .mobile-month-picker {
+      display: none;
+      padding: 12px 16px;
+      overflow-x: auto;
+      white-space: nowrap;
+      background: white;
+      border-bottom: 1px solid #e0e0e0;
+      -webkit-overflow-scrolling: touch;
+    }
+    .mobile-month-picker button {
+      display: inline-block;
+      padding: 6px 14px;
+      border: none;
+      background: #f0f0f0;
+      border-radius: 16px;
+      font-size: 12px;
+      margin-right: 6px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .mobile-month-picker button.active {
+      background: var(--green-mid);
+      color: white;
+      font-weight: 600;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      header { padding: 14px 16px; }
+      header h1 { font-size: 20px; }
+      header .subtitle { font-size: 11px; }
+      .current-date .day { font-size: 16px; }
+
+      .layout { flex-direction: column; height: calc(100vh - 60px - 62px); }
+      .sidebar { display: none; }
+      .mobile-nav { display: block; }
+      .mobile-month-picker { display: block; }
+
+      .main { padding: 16px; padding-bottom: 80px; }
+      .month-header { margin-bottom: 14px; }
+      .month-header .icon { width: 40px; height: 40px; font-size: 20px; }
+      .month-header h2 { font-size: 22px; }
+
+      .tasks { grid-template-columns: 1fr; gap: 8px; }
+      .task-card { padding: 12px 14px; }
+      .task-card h4 { font-size: 13px; padding-right: 28px; }
+      .task-card p { font-size: 11px; }
+
+      .tab-bar { padding: 3px; }
+      .tab-bar button { padding: 6px 10px; font-size: 11px; }
+
+      .overview-text { padding: 12px 14px; font-size: 13px; }
+
+      .reg-card { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; }
+      .reg-card .reg-status { align-self: flex-end; }
+
+      .event-form { padding: 14px; }
+      .form-row { flex-direction: column; gap: 8px; }
+      .form-row input[type="date"], .form-row input[type="time"], .form-row select { width: 100%; }
+
+      .event-item { flex-direction: column; gap: 8px; }
+      .event-item .event-actions { align-self: flex-end; }
+
+      .worklog-stats { grid-template-columns: repeat(2, 1fr); display: grid; gap: 8px; }
+      .wl-stat { padding: 10px; }
+      .wl-stat .wl-stat-num { font-size: 22px; }
+
+      .worklog-item { flex-direction: column; gap: 8px; }
+      .worklog-item .wl-actions { align-self: flex-end; }
+
+      .doc-card { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; }
+      .doc-card .doc-deadline { text-align: left; }
+      .doc-card .doc-check { position: absolute; top: 12px; right: 12px; }
+      .doc-card { position: relative; }
+
+      .alert-card { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .alert-settings .alert-row { flex-wrap: wrap; }
+
+      .mock-layout { flex-direction: column; }
+      .mock-sidebar { width: 100%; }
+    }
+
+    @media (max-width: 380px) {
+      .mobile-nav button { font-size: 9px; padding: 4px 4px; }
+      .mobile-nav button .nav-icon { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Farmer's Calendar</h1>
+      <div class="subtitle">Seasonal guide for crops, livestock & land management</div>
+    </div>
+    <div class="current-date">
+      <div class="day" id="today-date"></div>
+      <div id="today-info"></div>
+    </div>
+  </header>
+
+  <div class="mobile-month-picker" id="mobile-months"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="main" id="content"></main>
+  </div>
+
+  <nav class="mobile-nav">
+    <div class="nav-items">
+      <button onclick="showMonth(currentMonth)" id="mnav-calendar"><span class="nav-icon">&#128197;</span>Calendar</button>
+      <button onclick="showRegulations()" id="mnav-regs"><span class="nav-icon">&#9878;&#65039;</span>Regs</button>
+      <button onclick="showEvents()" id="mnav-events"><span class="nav-icon">&#128221;</span>Events</button>
+      <button onclick="showDocuments()" id="mnav-docs"><span class="nav-icon">&#128203;</span>Docs</button>
+      <button onclick="showAlerts()" id="mnav-alerts"><span class="nav-icon">&#128276;</span>Alerts</button>
+      <button onclick="showWorkLog()" id="mnav-work"><span class="nav-icon">&#9745;&#65039;</span>Log</button>
+    </div>
+  </nav>
+
+  <script>
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const SEASONS = { winter: [11, 0, 1], spring: [2, 3, 4], summer: [5, 6, 7], autumn: [8, 9, 10] };
+    const MONTH_ICONS = ['&#10052;&#65039;','&#127784;&#65039;','&#127793;','&#127800;','&#127807;','&#9728;&#65039;','&#127806;','&#127803;','&#127810;','&#127875;','&#127809;','&#127794;'];
+
+    function getSeason(monthIndex) {
+      for (const [season, months] of Object.entries(SEASONS)) {
+        if (months.includes(monthIndex)) return season;
+      }
+    }
+
+    let currentView = 'month';
+    let currentMonth = new Date().getMonth();
+    let currentMonthTab = 'tasks';
+
+    // ========== REGULATIONS DATA ==========
+    const REGULATIONS = [
+      {
+        name: "Slurry Spreading (NVZ - Grassland)",
+        desc: "Closed period for spreading organic manure on grassland in Nitrate Vulnerable Zones",
+        openMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        closedMonths: [10, 11, 0],
+        details: "Closed: 15 Oct - 31 Jan. Must not apply when soil is waterlogged, frozen, or snow-covered."
+      },
+      {
+        name: "Slurry Spreading (NVZ - Arable)",
+        desc: "Closed period for spreading organic manure on arable land in Nitrate Vulnerable Zones",
+        openMonths: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+        closedMonths: [9, 10, 11],
+        details: "Closed: 1 Oct - 31 Jan. Manufactured nitrogen fertiliser closed: 15 Sep - 15 Jan."
+      },
+      {
+        name: "Hedge Cutting",
+        desc: "Restrictions on cutting hedgerows during bird nesting season",
+        openMonths: [8, 9, 10, 11, 0, 1],
+        closedMonths: [2, 3, 4, 5, 6, 7],
+        details: "Closed: 1 Mar - 31 Aug. Cross-compliance: no cutting or trimming during nesting season."
+      },
+      {
+        name: "Hedge Laying & Coppicing",
+        desc: "Traditional hedge management permitted outside growing season",
+        openMonths: [9, 10, 11, 0, 1],
+        closedMonths: [2, 3, 4, 5, 6, 7, 8],
+        details: "Best practice: Oct - Feb. Avoid disturbing nesting birds (Wildlife & Countryside Act 1981)."
+      },
+      {
+        name: "Stubble Burning",
+        desc: "Restrictions on burning crop residues",
+        openMonths: [],
+        closedMonths: [0,1,2,3,4,5,6,7,8,9,10,11],
+        details: "Banned since 1993 under Crop Residues (Burning) Regulations. Exemptions for disease control require APHA licence."
+      },
+      {
+        name: "Moorland Burning / Heather",
+        desc: "Managed burning for heather and grassland regeneration",
+        openMonths: [9, 10, 11, 0, 1, 2, 3],
+        closedMonths: [4, 5, 6, 7, 8],
+        details: "Permitted: 1 Oct - 15 Apr (uplands) or 1 Nov - 31 Mar (lowlands). Burn plan required on SSSIs."
+      },
+      {
+        name: "Closed Season - Deer (England)",
+        desc: "Periods when deer species cannot be legally culled",
+        openMonths: [],
+        closedMonths: [],
+        details: "Varies by species and sex. Red stags: closed 1 May - 31 Jul. Red hinds: closed 1 Mar - 31 Oct. Check species-specific dates."
+      },
+      {
+        name: "Pesticide Buffer Zones",
+        desc: "Mandatory no-spray zones near watercourses",
+        openMonths: [0,1,2,3,4,5,6,7,8,9,10,11],
+        closedMonths: [],
+        details: "Year-round: minimum 2m buffer (arable), 6m (some products). Check product label. LERAP assessment for wider buffers."
+      }
+    ];
+
+    // ========== GOVERNMENT DOCUMENTATION ==========
+    const GOV_DOCS = [
+      { name: "Single Payment Scheme / BPS Application", deadline: "05-15", desc: "Annual application for Basic Payment Scheme. Must include eligible land parcels.", category: "subsidy" },
+      { name: "Cattle Tracing (CTS) - Birth Registration", deadline: null, desc: "Register calves within 27 days of birth. Apply ear tags within 20 days.", category: "livestock-id", recurring: "As required" },
+      { name: "Cattle Tracing (CTS) - Movement Reporting", deadline: null, desc: "Report all cattle movements within 3 days (on/off holding).", category: "livestock-id", recurring: "Within 3 days of movement" },
+      { name: "Sheep/Goat Annual Inventory", deadline: "01-01", desc: "Annual count of sheep and goats on holding as at 1 January. Report to APHA.", category: "livestock-id" },
+      { name: "Medicine Book / Veterinary Records", deadline: null, desc: "Maintain up-to-date medicine records. Must be available for inspection. Retain for 5 years.", category: "livestock-id", recurring: "Ongoing" },
+      { name: "Self-Assessment Tax Return", deadline: "01-31", desc: "Online self-assessment deadline for previous tax year. Paper deadline: 31 October.", category: "tax" },
+      { name: "VAT Return (Quarterly)", deadline: null, desc: "Submit VAT return and payment. Dates depend on your VAT quarter.", category: "tax", recurring: "Quarterly" },
+      { name: "IACS / Land Parcel Updates", deadline: "05-15", desc: "Update Rural Land Register with any boundary changes or land use modifications.", category: "subsidy" },
+      { name: "SFI Agreement - Annual Evidence", deadline: "12-31", desc: "Sustainable Farming Incentive: submit evidence of compliance by year-end.", category: "subsidy" },
+      { name: "Countryside Stewardship Claim", deadline: "05-15", desc: "Submit annual revenue claim for Countryside Stewardship agreement.", category: "subsidy" },
+      { name: "Red Tractor Audit", deadline: null, desc: "Annual farm assurance inspection. Maintain records, animal welfare standards, and traceability.", category: "assurance", recurring: "Annual (date set by assessor)" },
+      { name: "Fertiliser/Nutrient Management Plan", deadline: "01-01", desc: "NVZ requirement: have plan in place before 1 January each year.", category: "environmental" },
+      { name: "EID Sheep Tagging (from 2025)", deadline: null, desc: "All sheep must have electronic identification tags. Tag before leaving holding of birth.", category: "livestock-id", recurring: "Before first movement" }
+    ];
+
+    // ========== ALERTS DATA ==========
+    let alertSettings = JSON.parse(localStorage.getItem('fc_alert_settings') || 'null') || {
+      cattlePrice: { enabled: true, threshold: 200, unit: 'p/kg liveweight' },
+      lambPrice: { enabled: true, threshold: 250, unit: 'p/kg deadweight' },
+      wheatPrice: { enabled: false, threshold: 180, unit: 'GBP/tonne' },
+      dieselPrice: { enabled: true, threshold: 155, unit: 'p/litre' },
+      fertPrice: { enabled: true, threshold: 350, unit: 'GBP/tonne AN' },
+      feedPrice: { enabled: false, threshold: 280, unit: 'GBP/tonne' }
+    };
+
+    const SAMPLE_ALERTS = [
+      { icon: "&#128004;", title: "Finished Cattle", current: "218p/kg", trend: "up", change: "+8p this week", detail: "Prime cattle trade firming. R4L steers averaging 218p/kg at local market." },
+      { icon: "&#128017;", title: "Lamb (SQQ)", current: "274p/kg dwt", trend: "up", change: "+12p this month", detail: "New season lamb prices remain strong. Export demand firm." },
+      { icon: "&#127806;", title: "Feed Wheat (Nov)", current: "192 GBP/t", trend: "down", change: "-5 GBP this week", detail: "Harvest pressure easing prices. Black Sea exports competing." },
+      { icon: "&#9981;&#65039;", title: "Red Diesel (Farm)", current: "78.4p/litre", trend: "stable", change: "No change", detail: "Rebated diesel holding steady. Next duty review expected in Budget." },
+      { icon: "&#129528;", title: "Ammonium Nitrate (34.5%)", current: "340 GBP/t", trend: "down", change: "-15 GBP vs last month", detail: "Gas prices softening. Spring orders being booked at discount." },
+      { icon: "&#127757;", title: "GBP/EUR Exchange", current: "1.168", trend: "up", change: "+0.012", detail: "Sterling strengthening helps input costs but weakens export competitiveness." }
+    ];
+
+    // ========== PERSONAL EVENTS (localStorage) ==========
+    function getEvents() { return JSON.parse(localStorage.getItem('fc_events') || '[]'); }
+    function saveEvents(events) { localStorage.setItem('fc_events', JSON.stringify(events)); }
+    function getDocStatus() { return JSON.parse(localStorage.getItem('fc_doc_status') || '{}'); }
+    function saveDocStatus(status) { localStorage.setItem('fc_doc_status', JSON.stringify(status)); }
+
+    // ========== CALENDAR DATA (same as before, abbreviated for space) ==========
+    const CALENDAR_DATA = {
+      0: { overview: "The quietest month on the farm. Focus on planning, maintenance, and protecting stock from harsh weather. Order seeds and review last year's performance.", categories: [
+        { name: "Crops & Planting", icon: "&#127793;", tasks: [
+          { title: "Order seeds and seed potatoes", desc: "Review catalogues, plan crop rotations, and order early. Popular varieties sell out fast.", priority: "high" },
+          { title: "Plan crop rotations", desc: "Map out which fields will grow what this year. Rotate brassicas, legumes, roots, and potatoes.", priority: "high" },
+          { title: "Chit early potatoes", desc: "Place seed potatoes in egg trays in a cool, light place to encourage sprouting.", priority: "medium" },
+          { title: "Force rhubarb", desc: "Cover crowns with a bucket or forcer to get an early, tender crop.", priority: "low" },
+          { title: "Prune fruit trees", desc: "Prune apple and pear trees while dormant. Remove dead, diseased, and crossing branches.", priority: "medium" }
+        ]},
+        { name: "Livestock", icon: "&#128004;", tasks: [
+          { title: "Check housing and bedding", desc: "Ensure all livestock housing is dry, well-ventilated, and bedding is fresh.", priority: "high" },
+          { title: "Monitor feed supplies", desc: "Check silage and hay stocks. Order additional feed if supplies are running low.", priority: "high" },
+          { title: "Condition score ewes", desc: "Assess body condition of pregnant ewes. Adjust feed for thin animals.", priority: "medium" },
+          { title: "Maintain water troughs", desc: "Break ice on troughs daily. Consider trough heaters in prolonged cold.", priority: "medium" }
+        ]},
+        { name: "Land & Maintenance", icon: "&#128668;", tasks: [
+          { title: "Service machinery", desc: "Overhaul tractors, ploughs, and equipment while they're not in daily use.", priority: "high" },
+          { title: "Repair fences and gates", desc: "Walk boundaries and fix weak points before spring turnout.", priority: "medium" },
+          { title: "Clear ditches and drains", desc: "Ensure field drainage is working. Blocked ditches cause waterlogging.", priority: "medium" },
+          { title: "Hedge laying or coppicing", desc: "Traditional hedge management while trees are dormant.", priority: "low" }
+        ]}
+      ]},
+      1: { overview: "Still cold, but days are lengthening. Prepare for the busy season ahead. Late winter is prime time for soil preparation and getting lambing supplies ready.", categories: [
+        { name: "Crops & Planting", icon: "&#127793;", tasks: [
+          { title: "Sow early crops under cover", desc: "Start broad beans, early peas, and onion sets in polytunnels or cold frames.", priority: "high" },
+          { title: "Prepare seedbeds", desc: "When soil is workable, cultivate and rake to a fine tilth for spring sowing.", priority: "medium" },
+          { title: "Apply lime if needed", desc: "Test soil pH and lime acidic fields. Allow 6 weeks before adding other fertilisers.", priority: "medium" },
+          { title: "Spread farmyard manure", desc: "Apply well-rotted manure to fields planned for hungry crops.", priority: "medium" }
+        ]},
+        { name: "Livestock", icon: "&#128004;", tasks: [
+          { title: "Prepare lambing kit", desc: "Stock up: iodine, colostrum, feeding tubes, heat lamps, lubricant, and clean towels.", priority: "high" },
+          { title: "Vaccinate ewes", desc: "Give pre-lambing vaccinations 4-6 weeks before lambing date.", priority: "high" },
+          { title: "Increase ewe nutrition", desc: "Ewes carrying twins/triplets need concentrate feed in the last 6 weeks of pregnancy.", priority: "high" },
+          { title: "Plan spring grazing", desc: "Assess grass growth and plan which fields to use first for turnout.", priority: "medium" }
+        ]},
+        { name: "Land & Maintenance", icon: "&#128668;", tasks: [
+          { title: "Finish hedge work", desc: "Last chance for hedge laying before bird nesting season (March).", priority: "high" },
+          { title: "Order fertiliser", desc: "Plan nutrient applications based on soil tests. Order early for best prices.", priority: "medium" },
+          { title: "Clean and disinfect housing", desc: "Prepare calving pens and lambing areas. Thorough cleaning reduces disease.", priority: "high" },
+          { title: "Check soil conditions", desc: "Walk fields to assess compaction and drainage. Plan any remedial work.", priority: "medium" }
+        ]}
+      ]},
+      2: { overview: "Spring arrives — one of the busiest months. Lambing begins, spring sowing starts, and the farm transitions from winter housing to outdoor work.", categories: [
+        { name: "Crops & Planting", icon: "&#127793;", tasks: [
+          { title: "Sow spring cereals", desc: "Drill spring barley, oats, or wheat when soil conditions allow.", priority: "high" },
+          { title: "Plant early potatoes", desc: "Plant first earlies in prepared ground. Space 30cm apart in rows 60cm apart.", priority: "high" },
+          { title: "Direct sow hardy veg", desc: "Sow parsnips, carrots, beetroot, and broad beans directly outdoors.", priority: "medium" },
+          { title: "Apply spring fertiliser", desc: "First nitrogen application to grassland and winter cereals as growth begins.", priority: "high" }
+        ]},
+        { name: "Livestock", icon: "&#128004;", tasks: [
+          { title: "Lambing season begins", desc: "Monitor ewes closely. Check lambs are feeding within 2 hours of birth.", priority: "high" },
+          { title: "Navel dip newborn lambs", desc: "Apply iodine to navels immediately after birth to prevent infection.", priority: "high" },
+          { title: "Begin calving checks", desc: "Spring-calving herds need regular observation.", priority: "high" },
+          { title: "Worm young stock", desc: "Treat yearlings before turnout. Use faecal egg counts to guide decisions.", priority: "medium" }
+        ]},
+        { name: "Land & Maintenance", icon: "&#128668;", tasks: [
+          { title: "Roll grassland", desc: "Roll pastures to push stones down and firm up soil lifted by frost.", priority: "medium" },
+          { title: "Harrow and overseed", desc: "Chain harrow pastures to remove dead material. Overseed bare patches.", priority: "medium" },
+          { title: "Spread slurry (if regulations allow)", desc: "Apply stored slurry to grassland. Check local NVZ dates.", priority: "medium" }
+        ]}
+      ]},
+      3: { overview: "Peak spring activity. Everything is growing fast. Stay on top of fieldwork, keep lambing ewes well-fed, and get crops in the ground.", categories: [
+        { name: "Crops & Planting", icon: "&#127793;", tasks: [
+          { title: "Plant maincrop potatoes", desc: "Get maincrops in the ground. Earth up earlies that are showing through.", priority: "high" },
+          { title: "Transplant brassicas", desc: "Plant out cabbages, cauliflowers, and kale. Net against pigeons.", priority: "medium" },
+          { title: "Monitor winter cereals", desc: "Scout for disease (septoria, yellow rust). Apply fungicide if thresholds met.", priority: "high" },
+          { title: "Sow green manures", desc: "On fallow areas, sow clover, phacelia, or mustard to build soil fertility.", priority: "low" }
+        ]},
+        { name: "Livestock", icon: "&#128004;", tasks: [
+          { title: "Turn out cattle", desc: "When grass is growing well (6-8cm), begin gradual turnout.", priority: "high" },
+          { title: "Castrate and tag lambs", desc: "Ring or burdizzo male lambs not kept for breeding. Ensure all ear tags are in.", priority: "medium" },
+          { title: "Fly strike prevention", desc: "Apply preventative treatment to sheep as temperatures rise.", priority: "high" },
+          { title: "Manage spring grass", desc: "Rotational grazing prevents waste. Move stock frequently.", priority: "medium" }
+        ]},
+        { name: "Land & Maintenance", icon: "&#128668;", tasks: [
+          { title: "First silage cut assessment", desc: "Monitor grass growth for first cut timing (usually May).", priority: "medium" },
+          { title: "Fence new paddocks", desc: "Set up temporary electric fencing for rotational grazing.", priority: "medium" },
+          { title: "Wildflower margins", desc: "Sow wildflower strips along field edges for pollinators.", priority: "low" }
+        ]}
+      ]},
+      4: { overview: "Growth explodes. Silage-making begins, tender crops go out, and grassland management is critical. Long days mean long hours.", categories: [
+        { name: "Crops & Planting", icon: "&#127793;", tasks: [
+          { title: "Plant out tender crops", desc: "After last frost, transplant runner beans, courgettes, squash, and sweetcorn.", priority: "high" },
+          { title: "Spray cereals if needed", desc: "Final fungicide timing on wheat (T3 — ear spray). Monitor aphids.", priority: "high" },
+          { title: "Earth up potatoes", desc: "Draw soil up around potato stems to prevent green tubers.", priority: "medium" },
+          { title: "Thin direct-sown crops", desc: "Thin carrots, beetroot, and parsnips to correct spacing.", priority: "medium" }
+        ]},
+        { name: "Livestock", icon: "&#128004;", tasks: [
+          { title: "First cut silage", desc: "Cut grass for silage when heading. Wilt for 24-48hrs, ensile quickly.", priority: "high" },
+          { title: "Shearing", desc: "Shear sheep once weather is settled. Handle carefully.", priority: "high" },
+          { title: "Monitor for bloat", desc: "Cattle on lush clover-rich pasture are at risk.", priority: "medium" },
+          { title: "Fly control for cattle", desc: "Apply pour-on or use garlic licks to reduce fly worry.", priority: "medium" }
+        ]},
+        { name: "Land & Maintenance", icon: "&#128668;", tasks: [
+          { title: "Top pastures after grazing", desc: "Mow rough patches to maintain quality regrowth.", priority: "medium" },
+          { title: "Maintain silage equipment", desc: "Check mower, tedder, rake, and trailer before season starts.", priority: "high" },
+          { title: "Weed control in crops", desc: "Mechanical or chemical weed control while crops are small enough.", priority: "medium" }
+        ]}
+      ]},
+      5: { overview: "Midsummer. Haymaking weather is critical — watch forecasts obsessively. Keep on top of grassland management.", categories: [
+        { name: "Crops & Planting", icon: "&#127793;", tasks: [
+          { title: "Haymaking", desc: "Cut, ted, and bale hay during dry spells. Need 3-5 dry days minimum.", priority: "high" },
+          { title: "Harvest early potatoes", desc: "Lift first earlies when flowers open.", priority: "medium" },
+          { title: "Sow swedes and turnips", desc: "Sow fodder crops for autumn/winter livestock feeding.", priority: "medium" },
+          { title: "Irrigate if needed", desc: "Water potato crops during dry spells — critical for tuber development.", priority: "medium" }
+        ]},
+        { name: "Livestock", icon: "&#128004;", tasks: [
+          { title: "Second cut silage", desc: "Take second cut ~6 weeks after first.", priority: "high" },
+          { title: "Wean early lambs", desc: "Wean lambs at 12-14 weeks if growing well.", priority: "medium" },
+          { title: "Faecal egg counts", desc: "Test sheep and cattle for worm burden. Only treat if counts warrant it.", priority: "medium" },
+          { title: "Provide shade and shelter", desc: "Ensure livestock have access to shade. Heat stress reduces performance.", priority: "medium" }
+        ]},
+        { name: "Land & Maintenance", icon: "&#128668;", tasks: [
+          { title: "Control thistles and docks", desc: "Spot-spray or top thistles before they set seed.", priority: "medium" },
+          { title: "Check boundary fences", desc: "Lush growth can short out electric fences. Strim fence lines.", priority: "medium" },
+          { title: "Plan autumn reseeding", desc: "Identify fields that need reseeding in autumn.", priority: "low" }
+        ]}
+      ]},
+      6: { overview: "Harvest approaches. Cereals ripen, second-cut silage continues, and lambs should be finishing.", categories: [
+        { name: "Crops & Planting", icon: "&#127793;", tasks: [
+          { title: "Harvest winter barley", desc: "Usually first cereal to ripen. Harvest at <15% moisture.", priority: "high" },
+          { title: "Blight watch on potatoes", desc: "Monitor Smith Periods. Apply preventative fungicide.", priority: "high" },
+          { title: "Monitor cereal ripening", desc: "Check grain moisture regularly. Arrange combine and storage.", priority: "high" },
+          { title: "Sow catch crops", desc: "After early harvest, sow stubble turnips or forage rape.", priority: "medium" }
+        ]},
+        { name: "Livestock", icon: "&#128004;", tasks: [
+          { title: "Finish lambs for market", desc: "Assess lambs regularly. Draw finished stock for sale.", priority: "high" },
+          { title: "Plan tupping groups", desc: "Select rams, check fertility. Decide which ewes to keep.", priority: "medium" },
+          { title: "Foot care", desc: "Trim feet and treat any lameness.", priority: "medium" }
+        ]},
+        { name: "Land & Maintenance", icon: "&#128668;", tasks: [
+          { title: "Prepare grain storage", desc: "Clean bins, check ventilation fans, and verify moisture meters.", priority: "high" },
+          { title: "Service combine harvester", desc: "Full service, grease, replace worn parts.", priority: "high" },
+          { title: "Clear access routes", desc: "Trim overhanging branches on farm tracks for wide machinery.", priority: "low" }
+        ]}
+      ]},
+      7: { overview: "Harvest dominates. Long days in the combine, drying grain, and baling straw. Everything else takes a back seat.", categories: [
+        { name: "Crops & Planting", icon: "&#127793;", tasks: [
+          { title: "Harvest wheat", desc: "Cut when grain is hard and moisture <15%. Monitor weather windows.", priority: "high" },
+          { title: "Bale and cart straw", desc: "Bale straw promptly after combining. Store under cover.", priority: "high" },
+          { title: "Harvest maincrop potatoes", desc: "Burn off haulm 2-3 weeks before lifting to set skins.", priority: "medium" },
+          { title: "Begin stubble cultivations", desc: "Shallow cultivation after harvest encourages weed germination.", priority: "medium" }
+        ]},
+        { name: "Livestock", icon: "&#128004;", tasks: [
+          { title: "Stubble grazing", desc: "Turn sheep onto stubble fields — good feed value.", priority: "medium" },
+          { title: "Condition-score ewes", desc: "Assess ewes 8 weeks before tupping. Flush thin ewes.", priority: "medium" },
+          { title: "Check water availability", desc: "Late summer drought can reduce water. Ensure backup supply.", priority: "medium" }
+        ]},
+        { name: "Land & Maintenance", icon: "&#128668;", tasks: [
+          { title: "Plan autumn sowing", desc: "Order seed for winter wheat, barley, and cover crops.", priority: "high" },
+          { title: "Maintain harvest machinery daily", desc: "Grease, check belts, blow out radiators every day.", priority: "high" },
+          { title: "Lime acidic fields", desc: "Apply lime to harvested fields before autumn drilling.", priority: "medium" }
+        ]}
+      ]},
+      8: { overview: "Transition month. Harvest finishes, autumn drilling begins, and the flock prepares for tupping.", categories: [
+        { name: "Crops & Planting", icon: "&#127793;", tasks: [
+          { title: "Drill winter oilseed rape", desc: "Sow OSR in early September for establishment before winter.", priority: "high" },
+          { title: "Drill winter cereals", desc: "Begin sowing winter wheat and barley from mid-month.", priority: "high" },
+          { title: "Sow cover crops", desc: "Establish cover crops on land not being autumn-drilled.", priority: "medium" },
+          { title: "Harvest remaining potatoes", desc: "Lift maincrops and store in dark, cool, frost-free conditions.", priority: "medium" }
+        ]},
+        { name: "Livestock", icon: "&#128004;", tasks: [
+          { title: "Flush ewes for tupping", desc: "Put ewes on rising plane of nutrition 3 weeks before rams go in.", priority: "high" },
+          { title: "Ram preparation", desc: "Check rams: feet, teeth, testicles. Ensure good condition.", priority: "high" },
+          { title: "Worm cattle before housing", desc: "Treat for gut worms and fluke before bringing cattle indoors.", priority: "medium" },
+          { title: "Plan winter feed budget", desc: "Count stock x days housed x intake. Ensure adequate supplies.", priority: "medium" }
+        ]},
+        { name: "Land & Maintenance", icon: "&#128668;", tasks: [
+          { title: "Reseed pastures", desc: "Early September is ideal for grass reseeding.", priority: "high" },
+          { title: "Clean out slurry stores", desc: "Spread stored slurry before closed-period begins.", priority: "medium" },
+          { title: "Maintain drainage systems", desc: "Clean headland ditches before winter rains arrive.", priority: "medium" }
+        ]}
+      ]},
+      9: { overview: "Autumn is in full swing. Tupping season, final fieldwork before winter, and livestock start coming indoors.", categories: [
+        { name: "Crops & Planting", icon: "&#127793;", tasks: [
+          { title: "Finish autumn drilling", desc: "Complete winter wheat sowing. Switch to spring-sown plan if conditions poor.", priority: "high" },
+          { title: "Harvest root crops", desc: "Lift carrots, parsnips, and beetroot before heavy frosts.", priority: "medium" },
+          { title: "Plant garlic", desc: "Plant garlic cloves now — they need a cold period.", priority: "low" },
+          { title: "Spread manure on stubble", desc: "Apply FYM to fields planned for spring cropping.", priority: "medium" }
+        ]},
+        { name: "Livestock", icon: "&#128004;", tasks: [
+          { title: "Put rams in with ewes", desc: "Tupping time. Use raddle harness to track mating.", priority: "high" },
+          { title: "House cattle", desc: "Bring cattle in when ground becomes too wet.", priority: "high" },
+          { title: "Administer fluke treatment", desc: "Treat cattle and sheep for liver fluke.", priority: "high" },
+          { title: "TB testing", desc: "Arrange routine TB testing if due.", priority: "medium" }
+        ]},
+        { name: "Land & Maintenance", icon: "&#128668;", tasks: [
+          { title: "Check and repair housing", desc: "Before cattle come in, repair cubicles, scrapers, and ventilation.", priority: "high" },
+          { title: "Plough for spring crops", desc: "Turn over land for spring drilling. Frost will break clods.", priority: "medium" },
+          { title: "Plant hedgerow trees", desc: "Bare-root trees can go in from now. Stake and guard.", priority: "low" }
+        ]}
+      ]},
+      10: { overview: "Settling into winter routines. Stock are mostly housed, fieldwork winds down, and attention turns to daily feeding and forward planning.", categories: [
+        { name: "Crops & Planting", icon: "&#127793;", tasks: [
+          { title: "Monitor winter crops", desc: "Check establishment of wheat and OSR. Scout for slugs.", priority: "medium" },
+          { title: "Soil sampling", desc: "Take soil samples for nutrient analysis. Plan next year's fertiliser.", priority: "medium" },
+          { title: "Clean and store machinery", desc: "Service and store equipment no longer in daily use.", priority: "medium" },
+          { title: "Begin planning next year", desc: "Review this year's results. What worked? What didn't?", priority: "medium" }
+        ]},
+        { name: "Livestock", icon: "&#128004;", tasks: [
+          { title: "Pregnancy scan ewes", desc: "Scan at 60-90 days post-tupping. Separate singles, twins, empties.", priority: "high" },
+          { title: "Monitor housed cattle", desc: "Watch for respiratory disease. Good ventilation is critical.", priority: "high" },
+          { title: "Daily feeding routine", desc: "Consistent feeding times and quantities. Monitor silage face.", priority: "high" },
+          { title: "Trim feet", desc: "Housed animals on hard standing develop overgrown feet.", priority: "medium" }
+        ]},
+        { name: "Land & Maintenance", icon: "&#128668;", tasks: [
+          { title: "Maintain tracks and gateways", desc: "Repair poached gateways with hardcore.", priority: "medium" },
+          { title: "Clear gutters and downpipes", desc: "Autumn leaves block gutters. Overflows damage walls.", priority: "medium" },
+          { title: "Review farm records", desc: "Update medicine records, movement logs, and financial accounts.", priority: "medium" }
+        ]}
+      ]},
+      11: { overview: "The darkest month. Keep livestock healthy and comfortable. Use quieter days for business planning, training, and paperwork.", categories: [
+        { name: "Crops & Planting", icon: "&#127793;", tasks: [
+          { title: "Review and order for next year", desc: "Finalise seed orders, fertiliser contracts, and chemical requirements.", priority: "high" },
+          { title: "Check grain stores", desc: "Monitor temperature and moisture in stored grain.", priority: "medium" },
+          { title: "Protect brassica crops", desc: "Net remaining winter brassicas against pigeons.", priority: "medium" }
+        ]},
+        { name: "Livestock", icon: "&#128004;", tasks: [
+          { title: "Feed pregnant ewes to condition", desc: "Maintain ewe body condition. Don't let them get too fat or thin.", priority: "high" },
+          { title: "Maintain bedding", desc: "Deep litter or regular bedding changes. Clean, dry lying areas.", priority: "high" },
+          { title: "Plan breeding programme", desc: "Review this year's results. Select replacement stock.", priority: "medium" }
+        ]},
+        { name: "Land & Maintenance", icon: "&#128668;", tasks: [
+          { title: "Annual accounts and tax", desc: "Get financial year-end paperwork in order.", priority: "high" },
+          { title: "Review environmental schemes", desc: "Check compliance with Countryside Stewardship or SFI agreements.", priority: "medium" },
+          { title: "Training and CPD", desc: "Attend courses, conferences, or discussion groups.", priority: "low" }
+        ]}
+      ]}
+    };
+
+    // ========== RENDER FUNCTIONS ==========
+
+    function renderSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const seasonNames = { winter: 'Winter', spring: 'Spring', summer: 'Summer', autumn: 'Autumn' };
+      const seasonOrder = ['winter', 'spring', 'summer', 'autumn'];
+      let html = '';
+
+      seasonOrder.forEach(season => {
+        html += `<div class="season-label">${seasonNames[season]}</div>`;
+        SEASONS[season].forEach(monthIdx => {
+          const isActive = currentView === 'month' && monthIdx === currentMonth;
+          html += `<button class="${isActive ? 'active' : ''}" onclick="showMonth(${monthIdx})">${MONTHS[monthIdx]}</button>`;
+        });
+      });
+
+      html += '<div class="nav-divider"></div>';
+      html += `<button class="special ${currentView === 'regulations' ? 'active' : ''}" onclick="showRegulations()">&#9878;&#65039; Regulations</button>`;
+      html += `<button class="special ${currentView === 'events' ? 'active' : ''}" onclick="showEvents()">&#128197; My Events</button>`;
+      html += `<button class="special ${currentView === 'documents' ? 'active' : ''}" onclick="showDocuments()">&#128203; Documentation</button>`;
+      html += `<button class="alert-btn ${currentView === 'alerts' ? 'active' : ''}" onclick="showAlerts()">&#128276; Price Alerts</button>`;
+      html += `<button class="special ${currentView === 'worklog' ? 'active' : ''}" onclick="showWorkLog()">&#128221; Work Log</button>`;
+
+      sidebar.innerHTML = html;
+    }
+
+    function showMonth(monthIndex) {
+      currentView = 'month';
+      currentMonth = monthIndex;
+      currentMonthTab = 'tasks';
+      renderSidebar();
+      renderMonthContent();
+    }
+
+    function renderMonthContent() {
+      const data = CALENDAR_DATA[currentMonth];
+      const season = getSeason(currentMonth);
+      const content = document.getElementById('content');
+      const events = getEvents().filter(e => {
+        const d = new Date(e.date);
+        return d.getMonth() === currentMonth;
+      });
+
+      let html = `
+        <div class="month-header ${season}">
+          <div class="icon">${MONTH_ICONS[currentMonth]}</div>
+          <div>
+            <h2>${MONTHS[currentMonth]}</h2>
+            <span class="season-tag">${season.charAt(0).toUpperCase() + season.slice(1)}</span>
+          </div>
+        </div>
+        <div class="tab-bar">
+          <button class="${currentMonthTab === 'tasks' ? 'active' : ''}" onclick="switchMonthTab('tasks')">Seasonal Tasks</button>
+          <button class="${currentMonthTab === 'regs' ? 'active' : ''}" onclick="switchMonthTab('regs')">Regulations</button>
+          <button class="${currentMonthTab === 'myevents' ? 'active' : ''}" onclick="switchMonthTab('myevents')">My Events${events.length ? ' (' + events.length + ')' : ''}</button>
+        </div>
+      `;
+
+      if (currentMonthTab === 'tasks') {
+        html += `<div class="overview-text">${data.overview}</div>`;
+        const completedTasks = getCompletedTasks();
+        data.categories.forEach(cat => {
+          html += `<div class="category"><div class="category-title"><span class="cat-icon">${cat.icon}</span>${cat.name}</div><div class="tasks">`;
+          cat.tasks.forEach(task => {
+            const taskKey = currentMonth + '_' + task.title.replace(/[^a-zA-Z0-9]/g, '_');
+            const isDone = completedTasks[taskKey];
+            html += `<div class="task-card priority-${task.priority} ${isDone ? 'task-completed' : ''}">
+              <button class="complete-btn ${isDone ? 'done' : ''}" onclick="toggleTaskComplete('${taskKey}', '${escapeStr(task.title)}', ${currentMonth})" title="${isDone ? 'Mark as not done' : 'Mark as done'}">${isDone ? '&#10003;' : ''}</button>
+              <h4>${task.title}</h4><p>${task.desc}</p><span class="priority-badge ${task.priority}">${task.priority}</span></div>`;
+          });
+          html += `</div></div>`;
+        });
+      } else if (currentMonthTab === 'regs') {
+        html += renderMonthRegs(currentMonth);
+      } else if (currentMonthTab === 'myevents') {
+        html += renderMonthEvents(currentMonth);
+      }
+
+      content.innerHTML = html;
+    }
+
+    function switchMonthTab(tab) {
+      currentMonthTab = tab;
+      renderMonthContent();
+    }
+
+    function renderMonthRegs(month) {
+      let html = '<div class="reg-section">';
+      html += '<h3>&#9878;&#65039; Regulatory Windows for ' + MONTHS[month] + '</h3>';
+      REGULATIONS.forEach(reg => {
+        let status, statusClass;
+        if (reg.openMonths.includes(month)) { status = 'OPEN'; statusClass = 'open'; }
+        else if (reg.closedMonths.includes(month)) { status = 'CLOSED'; statusClass = 'closed'; }
+        else { status = 'Check dates'; statusClass = 'warning'; }
+        html += `<div class="reg-card ${statusClass}">
+          <div class="reg-info"><h4>${reg.name}</h4><p>${reg.details}</p></div>
+          <span class="reg-status ${statusClass}">${status}</span>
+        </div>`;
+      });
+      html += '</div>';
+      return html;
+    }
+
+    function renderMonthEvents(month) {
+      const events = getEvents().filter(e => new Date(e.date).getMonth() === month);
+      let html = `<div class="events-panel"><h3>&#128197; Events in ${MONTHS[month]}</h3>`;
+      html += `<button class="btn btn-primary" onclick="showEvents()" style="margin-bottom:16px;">+ Add / Manage Events</button>`;
+      if (events.length === 0) {
+        html += '<div class="no-events">No events scheduled this month. Use the Events panel to add entries.</div>';
+      } else {
+        html += '<ul class="event-list">';
+        events.sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(ev => {
+          html += `<li class="event-item type-${ev.type}">
+            <div class="event-details">
+              <h4>${ev.title}<span class="type-badge ${ev.type}">${ev.type}</span></h4>
+              <p>${ev.notes || ''}</p>
+              <div class="event-meta">${formatDate(ev.date)}${ev.time ? ' at ' + ev.time : ''}</div>
+            </div>
+          </li>`;
+        });
+        html += '</ul>';
+      }
+      html += '</div>';
+      return html;
+    }
+
+    // ========== REGULATIONS VIEW ==========
+    function showRegulations() {
+      currentView = 'regulations';
+      renderSidebar();
+      const content = document.getElementById('content');
+      const now = new Date();
+      const month = now.getMonth();
+
+      let html = '<div class="reg-section">';
+      html += '<h3>&#9878;&#65039; Government Regulations & Seasonal Windows</h3>';
+      html += '<div class="overview-text">Shows current status of key regulatory windows. Green = activity permitted. Red = closed period. Always verify with your local authority for exact dates as they may vary by region and year.</div>';
+
+      REGULATIONS.forEach(reg => {
+        let status, statusClass;
+        if (reg.openMonths.includes(month)) { status = 'CURRENTLY OPEN'; statusClass = 'open'; }
+        else if (reg.closedMonths.includes(month)) { status = 'CURRENTLY CLOSED'; statusClass = 'closed'; }
+        else { status = 'Check specific dates'; statusClass = 'warning'; }
+
+        html += `<div class="reg-card ${statusClass}">
+          <div class="reg-info">
+            <h4>${reg.name}</h4>
+            <p>${reg.desc}</p>
+            <p style="margin-top:4px;font-size:11px;color:#888;">${reg.details}</p>
+          </div>
+          <span class="reg-status ${statusClass}">${status}</span>
+        </div>`;
+      });
+      html += '</div>';
+      content.innerHTML = html;
+    }
+
+    // ========== EVENTS VIEW ==========
+    let editingEventId = null;
+
+    function showEvents() {
+      currentView = 'events';
+      renderSidebar();
+      renderEventsPanel();
+    }
+
+    function renderEventsPanel() {
+      const content = document.getElementById('content');
+      const events = getEvents();
+      const ev = editingEventId ? events.find(e => e.id === editingEventId) : null;
+
+      let html = '<div class="events-panel">';
+      html += '<h3>&#128197; Farm Events & Appointments</h3>';
+      html += '<div class="overview-text">Add personal events: animal testing dates, livestock sales, contractor visits, vet appointments, and more. Events are saved locally and will appear in the relevant month view.</div>';
+
+      // Form
+      html += `<div class="event-form">
+        <h4>${editingEventId ? 'Edit Event' : 'Add New Event'}</h4>
+        <div class="form-row">
+          <input type="text" id="ev-title" placeholder="Event title (e.g. TB Test - Herd 1)" value="${ev ? ev.title : ''}">
+          <select id="ev-type">
+            <option value="testing" ${ev && ev.type==='testing'?'selected':''}>Animal Testing</option>
+            <option value="sale" ${ev && ev.type==='sale'?'selected':''}>Livestock Sale</option>
+            <option value="contractor" ${ev && ev.type==='contractor'?'selected':''}>Contractor Visit</option>
+            <option value="documentation" ${ev && ev.type==='documentation'?'selected':''}>Documentation/Admin</option>
+            <option value="other" ${ev && ev.type==='other'?'selected':''}>Other</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <input type="date" id="ev-date" value="${ev ? ev.date : ''}">
+          <input type="time" id="ev-time" value="${ev ? (ev.time||'') : ''}">
+        </div>
+        <div class="form-row">
+          <textarea id="ev-notes" placeholder="Notes (optional)">${ev ? (ev.notes||'') : ''}</textarea>
+        </div>
+        <div class="form-row">
+          <button class="btn btn-primary" onclick="saveEvent()">${editingEventId ? 'Update Event' : 'Add Event'}</button>
+          ${editingEventId ? '<button class="btn btn-ghost" onclick="cancelEdit()">Cancel</button>' : ''}
+        </div>
+      </div>`;
+
+      // Upcoming events
+      const upcoming = events.filter(e => new Date(e.date) >= new Date(new Date().toDateString())).sort((a,b) => new Date(a.date) - new Date(b.date));
+      const past = events.filter(e => new Date(e.date) < new Date(new Date().toDateString())).sort((a,b) => new Date(b.date) - new Date(a.date));
+
+      if (upcoming.length) {
+        html += '<h4 style="margin:16px 0 10px;font-size:15px;color:var(--brown);">Upcoming Events</h4>';
+        html += '<ul class="event-list">';
+        upcoming.forEach(ev => {
+          html += renderEventItem(ev);
+        });
+        html += '</ul>';
+      }
+
+      if (past.length) {
+        html += '<h4 style="margin:16px 0 10px;font-size:15px;color:var(--text-light);">Past Events</h4>';
+        html += '<ul class="event-list">';
+        past.slice(0, 10).forEach(ev => {
+          html += renderEventItem(ev);
+        });
+        html += '</ul>';
+      }
+
+      if (!events.length) {
+        html += '<div class="no-events">No events yet. Use the form above to add your first event.</div>';
+      }
+
+      html += '</div>';
+      content.innerHTML = html;
+    }
+
+    function renderEventItem(ev) {
+      return `<li class="event-item type-${ev.type}">
+        <div class="event-details">
+          <h4>${ev.title}<span class="type-badge ${ev.type}">${ev.type}</span></h4>
+          <p>${ev.notes || ''}</p>
+          <div class="event-meta">${formatDate(ev.date)}${ev.time ? ' at ' + ev.time : ''}</div>
+        </div>
+        <div class="event-actions">
+          <button class="edit-btn" onclick="editEvent('${ev.id}')">Edit</button>
+          <button class="del-btn" onclick="deleteEvent('${ev.id}')">Delete</button>
+        </div>
+      </li>`;
+    }
+
+    function saveEvent() {
+      const title = document.getElementById('ev-title').value.trim();
+      const type = document.getElementById('ev-type').value;
+      const date = document.getElementById('ev-date').value;
+      const time = document.getElementById('ev-time').value;
+      const notes = document.getElementById('ev-notes').value.trim();
+
+      if (!title || !date) { alert('Please enter a title and date.'); return; }
+
+      const events = getEvents();
+      if (editingEventId) {
+        const idx = events.findIndex(e => e.id === editingEventId);
+        if (idx !== -1) { events[idx] = { ...events[idx], title, type, date, time, notes }; }
+        editingEventId = null;
+      } else {
+        events.push({ id: 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), title, type, date, time, notes });
+      }
+      saveEvents(events);
+      renderEventsPanel();
+    }
+
+    function editEvent(id) {
+      editingEventId = id;
+      renderEventsPanel();
+    }
+
+    function cancelEdit() {
+      editingEventId = null;
+      renderEventsPanel();
+    }
+
+    function deleteEvent(id) {
+      if (!confirm('Delete this event?')) return;
+      const events = getEvents().filter(e => e.id !== id);
+      saveEvents(events);
+      if (editingEventId === id) editingEventId = null;
+      renderEventsPanel();
+    }
+
+    // ========== DOCUMENTATION VIEW ==========
+    function showDocuments() {
+      currentView = 'documents';
+      renderSidebar();
+      const content = document.getElementById('content');
+      const docStatus = getDocStatus();
+      const now = new Date();
+      const thisYear = now.getFullYear();
+
+      let html = '<div class="doc-section">';
+      html += '<h3>&#128203; Government Documentation & Compliance</h3>';
+      html += '<div class="overview-text">Track required submissions for tax, livestock identification, subsidies, and environmental compliance. Tick items as completed. Deadlines reset annually.</div>';
+
+      const categories = {
+        'livestock-id': { label: 'Livestock Identification & Tracing', icon: '&#128004;' },
+        'tax': { label: 'Tax & Financial', icon: '&#128181;' },
+        'subsidy': { label: 'Subsidies & Schemes', icon: '&#127793;' },
+        'environmental': { label: 'Environmental Compliance', icon: '&#127758;' },
+        'assurance': { label: 'Farm Assurance', icon: '&#9989;' }
+      };
+
+      Object.entries(categories).forEach(([catKey, catInfo]) => {
+        const docs = GOV_DOCS.filter(d => d.category === catKey);
+        if (!docs.length) return;
+
+        html += `<h4 style="margin:20px 0 10px;font-size:16px;color:var(--brown);display:flex;align-items:center;gap:8px;">${catInfo.icon} ${catInfo.label}</h4>`;
+
+        docs.forEach((doc, idx) => {
+          const key = catKey + '_' + idx;
+          const completed = docStatus[key + '_' + thisYear] || false;
+          let deadlineStr = '';
+          let daysClass = 'ok';
+          let daysText = '';
+          let isOverdue = false;
+
+          if (doc.deadline) {
+            const [mm, dd] = doc.deadline.split('-');
+            const deadlineDate = new Date(thisYear, parseInt(mm)-1, parseInt(dd));
+            if (deadlineDate < now && !completed) {
+              deadlineDate.setFullYear(thisYear + 1);
+            }
+            const daysLeft = Math.ceil((deadlineDate - now) / (1000*60*60*24));
+
+            if (daysLeft < 0 && !completed) { daysClass = 'urgent'; daysText = 'OVERDUE'; isOverdue = true; }
+            else if (daysLeft <= 14) { daysClass = 'urgent'; daysText = daysLeft + ' days left'; }
+            else if (daysLeft <= 60) { daysClass = 'soon'; daysText = daysLeft + ' days left'; }
+            else { daysClass = 'ok'; daysText = daysLeft + ' days left'; }
+
+            deadlineStr = deadlineDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+          } else {
+            daysText = doc.recurring || 'Ongoing';
+            daysClass = 'ok';
+          }
+
+          html += `<div class="doc-card ${isOverdue ? 'overdue' : ''}">
+            <div class="doc-info">
+              <h4>${doc.name}</h4>
+              <p>${doc.desc}</p>
+            </div>
+            <div class="doc-deadline">
+              ${deadlineStr ? '<div class="date">' + deadlineStr + '</div>' : ''}
+              <div class="days-left ${daysClass}">${completed ? '&#9989; Done' : daysText}</div>
+            </div>
+            <div class="doc-check"><input type="checkbox" ${completed ? 'checked' : ''} onchange="toggleDoc('${key}', this.checked)"></div>
+          </div>`;
+        });
+      });
+
+      html += '</div>';
+      content.innerHTML = html;
+    }
+
+    function toggleDoc(key, checked) {
+      const docStatus = getDocStatus();
+      const thisYear = new Date().getFullYear();
+      docStatus[key + '_' + thisYear] = checked;
+      saveDocStatus(docStatus);
+      showDocuments();
+    }
+
+    // ========== ALERTS VIEW ==========
+    function showAlerts() {
+      currentView = 'alerts';
+      renderSidebar();
+      const content = document.getElementById('content');
+
+      let html = '<div class="alerts-section">';
+      html += '<h3>&#128276; Price Alerts & Market Watch</h3>';
+      html += '<div class="overview-text">Monitor livestock, grain, and input prices. Set threshold alerts to be notified of significant market movements. Prices shown are indicative samples — connect to your market data source for live figures.</div>';
+
+      html += '<h4 style="margin:20px 0 12px;font-size:16px;color:var(--brown);">Current Market Snapshot</h4>';
+      SAMPLE_ALERTS.forEach(alert => {
+        html += `<div class="alert-card">
+          <div class="alert-icon">${alert.icon}</div>
+          <div class="alert-content" style="flex:1;">
+            <h4>${alert.title}</h4>
+            <p>${alert.detail}</p>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:16px;font-weight:700;">${alert.current}</div>
+            <span class="alert-trend ${alert.trend}">${alert.trend === 'up' ? '&#9650;' : alert.trend === 'down' ? '&#9660;' : '&#9644;'} ${alert.change}</span>
+          </div>
+        </div>`;
+      });
+
+      // Alert settings
+      html += `<div class="alert-settings">
+        <h4>Alert Thresholds</h4>
+        <p style="font-size:12px;color:var(--text-light);margin-bottom:12px;">Toggle alerts on/off and set your price trigger levels.</p>`;
+
+      const alertLabels = {
+        cattlePrice: 'Finished Cattle',
+        lambPrice: 'Lamb (deadweight)',
+        wheatPrice: 'Feed Wheat',
+        dieselPrice: 'Red Diesel',
+        fertPrice: 'Fertiliser (AN)',
+        feedPrice: 'Compound Feed'
+      };
+
+      Object.entries(alertSettings).forEach(([key, val]) => {
+        html += `<div class="alert-row">
+          <label>${alertLabels[key]} <span style="color:#999;font-size:11px;">(${val.unit})</span></label>
+          <input type="number" value="${val.threshold}" onchange="updateAlertThreshold('${key}', this.value)">
+          <button class="alert-toggle ${val.enabled ? 'on' : ''}" onclick="toggleAlert('${key}')"></button>
+        </div>`;
+      });
+
+      html += '</div></div>';
+      content.innerHTML = html;
+    }
+
+    function toggleAlert(key) {
+      alertSettings[key].enabled = !alertSettings[key].enabled;
+      localStorage.setItem('fc_alert_settings', JSON.stringify(alertSettings));
+      showAlerts();
+    }
+
+    function updateAlertThreshold(key, value) {
+      alertSettings[key].threshold = parseFloat(value) || 0;
+      localStorage.setItem('fc_alert_settings', JSON.stringify(alertSettings));
+    }
+
+    // ========== WORK LOG ==========
+    function getWorkLog() { return JSON.parse(localStorage.getItem('fc_worklog') || '[]'); }
+    function saveWorkLog(log) { localStorage.setItem('fc_worklog', JSON.stringify(log)); }
+    function getCompletedTasks() { return JSON.parse(localStorage.getItem('fc_completed_tasks') || '{}'); }
+    function saveCompletedTasks(tasks) { localStorage.setItem('fc_completed_tasks', JSON.stringify(tasks)); }
+
+    function escapeStr(s) { return s.replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
+
+    function toggleTaskComplete(taskKey, taskTitle, month) {
+      const completed = getCompletedTasks();
+      if (completed[taskKey]) {
+        delete completed[taskKey];
+        // Remove from work log
+        const log = getWorkLog().filter(e => e.taskKey !== taskKey);
+        saveWorkLog(log);
+      } else {
+        completed[taskKey] = new Date().toISOString();
+        // Add to work log
+        const log = getWorkLog();
+        log.push({
+          id: 'wl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+          taskKey: taskKey,
+          title: taskTitle,
+          month: month,
+          completedDate: new Date().toISOString().split('T')[0],
+          notes: ''
+        });
+        saveWorkLog(log);
+      }
+      saveCompletedTasks(completed);
+      renderMonthContent();
+    }
+
+    let editingWorkLogId = null;
+
+    function showWorkLog() {
+      currentView = 'worklog';
+      renderSidebar();
+      renderWorkLog();
+    }
+
+    function renderWorkLog() {
+      const content = document.getElementById('content');
+      const log = getWorkLog();
+      const completed = getCompletedTasks();
+
+      // Stats
+      const thisMonth = new Date().getMonth();
+      const thisMonthEntries = log.filter(e => new Date(e.completedDate).getMonth() === thisMonth);
+      const manualEntries = log.filter(e => e.manual);
+      const totalDone = Object.keys(completed).length;
+
+      let html = '<div class="worklog-section">';
+      html += '<h3>&#128221; Work Log & Task Tracker</h3>';
+      html += '<div class="overview-text">Record work completed on the farm. Seasonal tasks can be ticked off from the monthly view, or add custom work entries below. All entries are saved locally.</div>';
+
+      html += `<div class="worklog-stats">
+        <div class="wl-stat"><div class="wl-stat-num">${totalDone}</div><div class="wl-stat-label">Tasks Completed</div></div>
+        <div class="wl-stat"><div class="wl-stat-num">${thisMonthEntries.length}</div><div class="wl-stat-label">This Month</div></div>
+        <div class="wl-stat"><div class="wl-stat-num">${manualEntries.length}</div><div class="wl-stat-label">Manual Entries</div></div>
+        <div class="wl-stat"><div class="wl-stat-num">${log.length}</div><div class="wl-stat-label">Total Logged</div></div>
+      </div>`;
+
+      // Manual entry form
+      const editItem = editingWorkLogId ? log.find(e => e.id === editingWorkLogId) : null;
+      html += `<div class="event-form">
+        <h4>${editingWorkLogId ? 'Edit Work Entry' : 'Log Work Manually'}</h4>
+        <div class="form-row">
+          <input type="text" id="wl-title" placeholder="What was done (e.g. Fenced lower paddock, Dipped sheep)" value="${editItem ? editItem.title : ''}">
+        </div>
+        <div class="form-row">
+          <input type="date" id="wl-date" value="${editItem ? editItem.completedDate : new Date().toISOString().split('T')[0]}">
+          <select id="wl-category">
+            <option value="fieldwork" ${editItem && editItem.category==='fieldwork'?'selected':''}>Fieldwork</option>
+            <option value="livestock" ${editItem && editItem.category==='livestock'?'selected':''}>Livestock</option>
+            <option value="maintenance" ${editItem && editItem.category==='maintenance'?'selected':''}>Maintenance</option>
+            <option value="admin" ${editItem && editItem.category==='admin'?'selected':''}>Admin/Paperwork</option>
+            <option value="contractor" ${editItem && editItem.category==='contractor'?'selected':''}>Contractor Work</option>
+            <option value="other" ${editItem && editItem.category==='other'?'selected':''}>Other</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <textarea id="wl-notes" placeholder="Notes (optional) — field name, quantities, observations">${editItem ? (editItem.notes||'') : ''}</textarea>
+        </div>
+        <div class="form-row">
+          <button class="btn btn-primary" onclick="saveWorkLogEntry()">${editingWorkLogId ? 'Update' : 'Log Work'}</button>
+          ${editingWorkLogId ? '<button class="btn btn-ghost" onclick="cancelWorkLogEdit()">Cancel</button>' : ''}
+        </div>
+      </div>`;
+
+      // Work log entries grouped by month
+      const sorted = [...log].sort((a,b) => new Date(b.completedDate) - new Date(a.completedDate));
+      if (sorted.length) {
+        let lastMonth = null;
+        sorted.forEach(entry => {
+          const d = new Date(entry.completedDate);
+          const monthKey = d.getFullYear() + '-' + d.getMonth();
+          if (monthKey !== lastMonth) {
+            if (lastMonth !== null) html += '</div>';
+            html += `<h4 style="margin:20px 0 10px;font-size:15px;color:var(--brown);">${MONTHS[d.getMonth()]} ${d.getFullYear()}</h4><div>`;
+            lastMonth = monthKey;
+          }
+          const isDone = entry.taskKey ? !!getCompletedTasks()[entry.taskKey] : true;
+          html += `<div class="worklog-item ${isDone ? 'completed' : ''}">
+            <div class="wl-check"><input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleWorkLogDone('${entry.id}', this.checked)"></div>
+            <div class="wl-content">
+              <div class="wl-title">${entry.title}</div>
+              <div class="wl-meta">${formatDate(entry.completedDate)}${entry.category ? ' &middot; ' + entry.category : ''}${entry.manual ? ' &middot; Manual entry' : ''}</div>
+              ${entry.notes ? '<div class="wl-notes">' + entry.notes + '</div>' : ''}
+            </div>
+            <div class="wl-actions">
+              <button class="del-btn" onclick="deleteWorkLogEntry('${entry.id}')">Delete</button>
+            </div>
+          </div>`;
+        });
+        html += '</div>';
+      } else {
+        html += '<div class="no-events">No work logged yet. Tick off seasonal tasks or add entries manually above.</div>';
+      }
+
+      html += '</div>';
+      content.innerHTML = html;
+    }
+
+    function saveWorkLogEntry() {
+      const title = document.getElementById('wl-title').value.trim();
+      const date = document.getElementById('wl-date').value;
+      const category = document.getElementById('wl-category').value;
+      const notes = document.getElementById('wl-notes').value.trim();
+
+      if (!title || !date) { alert('Please enter what was done and a date.'); return; }
+
+      const log = getWorkLog();
+      if (editingWorkLogId) {
+        const idx = log.findIndex(e => e.id === editingWorkLogId);
+        if (idx !== -1) { log[idx] = { ...log[idx], title, completedDate: date, category, notes }; }
+        editingWorkLogId = null;
+      } else {
+        log.push({
+          id: 'wl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+          title, completedDate: date, category, notes,
+          manual: true
+        });
+      }
+      saveWorkLog(log);
+      renderWorkLog();
+    }
+
+    function deleteWorkLogEntry(id) {
+      if (!confirm('Delete this work log entry?')) return;
+      const log = getWorkLog().filter(e => e.id !== id);
+      saveWorkLog(log);
+      // Also unmark completed task if linked
+      const entry = getWorkLog().find(e => e.id === id);
+      if (entry && entry.taskKey) {
+        const completed = getCompletedTasks();
+        delete completed[entry.taskKey];
+        saveCompletedTasks(completed);
+      }
+      renderWorkLog();
+    }
+
+    function toggleWorkLogDone(id, checked) {
+      const log = getWorkLog();
+      const entry = log.find(e => e.id === id);
+      if (entry && entry.taskKey) {
+        const completed = getCompletedTasks();
+        if (checked) { completed[entry.taskKey] = new Date().toISOString(); }
+        else { delete completed[entry.taskKey]; }
+        saveCompletedTasks(completed);
+      }
+      renderWorkLog();
+    }
+
+    function cancelWorkLogEdit() {
+      editingWorkLogId = null;
+      renderWorkLog();
+    }
+
+    // ========== UTILITIES ==========
+    function formatDate(dateStr) {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    // ========== INIT ==========
+    const now = new Date();
+    document.getElementById('today-date').textContent = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    document.getElementById('today-info').textContent = getSeason(now.getMonth()).charAt(0).toUpperCase() + getSeason(now.getMonth()).slice(1) + ' season';
+
+    // Mobile month picker
+    function renderMobileMonths() {
+      const picker = document.getElementById('mobile-months');
+      if (!picker) return;
+      let html = '';
+      MONTHS.forEach((m, i) => {
+        html += `<button class="${currentView === 'month' && i === currentMonth ? 'active' : ''}" onclick="showMonth(${i})">${m.slice(0, 3)}</button>`;
+      });
+      picker.innerHTML = html;
+    }
+
+    // Update mobile nav active state
+    function updateMobileNav() {
+      document.querySelectorAll('.mobile-nav button').forEach(b => b.classList.remove('active'));
+      const map = { month: 'mnav-calendar', regulations: 'mnav-regs', events: 'mnav-events', documents: 'mnav-docs', alerts: 'mnav-alerts', worklog: 'mnav-work' };
+      const btn = document.getElementById(map[currentView]);
+      if (btn) btn.classList.add('active');
+      renderMobileMonths();
+    }
+
+    // Patch renderSidebar to also update mobile nav
+    const _origRenderSidebar = renderSidebar;
+    renderSidebar = function() { _origRenderSidebar(); updateMobileNav(); };
+
+    renderSidebar();
+    showMonth(now.getMonth());
+
+    // Service Worker registration
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
